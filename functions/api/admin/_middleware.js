@@ -1,21 +1,10 @@
-const deny=(status)=>Response.json({error:status===503?"Admin access not configured":"Access denied"},{status,headers:{"Cache-Control":"no-store"}});
-const decode=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(s.length/4)*4,"=")),c=>c.charCodeAt(0));
 export async function onRequest(ctx){
- const {request,env}=ctx;
- if(!env.DB||!env.ACCESS_TEAM_DOMAIN||!env.ACCESS_AUD)return deny(503);
+ const {request,env}=ctx;const deny=status=>Response.json({error:"Administrator access required"},{status,headers:{"Cache-Control":"no-store"}});
+ if(!env.DB||!env.ADMIN_EMAIL||!env.ADMIN_PASSWORD)return deny(503);
  try{
- const issuer="https://"+env.ACCESS_TEAM_DOMAIN;
- const token=request.headers.get("Cf-Access-Jwt-Assertion")||"";
- const parts=token.split(".");if(parts.length!==3||token.length>16000)return deny(401);
- const parse=s=>JSON.parse(new TextDecoder().decode(decode(s)));
- const h=parse(parts[0]),p=parse(parts[1]),now=Math.floor(Date.now()/1000);
- if(h.alg!=="RS256"||!h.kid||p.iss!==issuer||!Array.isArray(p.aud)||!p.aud.includes(env.ACCESS_AUD)||typeof p.exp!=="number"||p.exp<=now||(p.nbf!==undefined&&p.nbf>now)||typeof p.email!=="string")return deny(401);
- const res=await fetch(issuer+"/cdn-cgi/access/certs");if(!res.ok)return deny(503);
- const jwks=await res.json();const jwk=jwks.keys?.find(k=>k.kid===h.kid&&k.kty==="RSA");if(!jwk)return deny(401);
- const key=await crypto.subtle.importKey("jwk",jwk,{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["verify"]);
- if(!await crypto.subtle.verify("RSASSA-PKCS1-v1_5",key,decode(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1])))return deny(401);
- const staff=await env.DB.prepare("SELECT id,email,display_name,role FROM staff_profiles WHERE lower(email)=? AND active=1 AND role='admin'").bind(p.email.toLowerCase()).first();if(!staff)return deny(403);
- ctx.data.staff=staff;
+ const token=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)__Host-rtk_session=([a-f0-9]{64})(?:;|$)/)?.[1];if(!token)return deny(401);
+ const hash=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,"0")).join("");
+ const staff=await env.DB.prepare("SELECT p.id,p.email,p.display_name,p.role FROM admin_sessions s JOIN staff_profiles p ON p.id=s.staff_id WHERE s.token_hash=? AND s.expires_at>? AND p.active=1 AND p.role='admin' AND lower(p.email)=?").bind(hash,Math.floor(Date.now()/1000),env.ADMIN_EMAIL.trim().toLowerCase()).first();if(!staff)return deny(401);ctx.data.staff=staff;
  }catch{return deny(503)}
  const response=await ctx.next();const headers=new Headers(response.headers);headers.set("Cache-Control","no-store");return new Response(response.body,{status:response.status,headers});
 }
