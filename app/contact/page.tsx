@@ -1,5 +1,6 @@
 "use client";
 import {FormEvent,useState} from "react";
+import Link from "next/link";
 
 export default function Contact(){
  const [status,setStatus]=useState<"idle"|"sending"|"sent"|"error">("idle");
@@ -19,7 +20,7 @@ export default function Contact(){
   }catch{setStatus("error")}
  }
  return <><section className="contact-hero"><div><p className="eyebrow">START A PROJECT</p><h1>What could we<br/><span>build together?</span></h1><p>Tell us about the idea, workflow or business challenge. A useful solution starts with understanding what needs to change.</p></div><div className="contact-signal"><div className="signal-core">R</div><i/><i/><i/><span>PROJECT SIGNAL</span></div></section>
- <section className="contact-studio"><div className="contact-intro"><p className="eyebrow">PROJECT ENQUIRY</p><h2>Start with the challenge.</h2><p>You do not need to know the technical solution yet. Give us the context, what you want to improve and what a good outcome looks like.</p><div className="contact-steps"><span><b>01</b> Share the challenge</span><span><b>02</b> Explore the opportunity</span><span><b>03</b> Shape the solution</span></div></div>
+ <section className="contact-studio"><div className="contact-intro"><p className="eyebrow">PROJECT ENQUIRY</p><h2>Start with the challenge.</h2><p>You do not need to know the technical solution yet. Give us the context, what you want to improve and what a good outcome looks like.</p><p>For a detailed project submission, use our Project Design Brief. Complete it online or download a copy.</p><Link className="btn" href="/start-project">Open Project Design Brief →</Link><div className="contact-steps"><span><b>01</b> Share the challenge</span><span><b>02</b> Explore the opportunity</span><span><b>03</b> Shape the solution</span></div></div>
  <form className="studio-form" onSubmit={submit}><input type="hidden" name="_subject" value="New Rabbitek project enquiry"/><input type="hidden" name="_template" value="table"/><input type="text" name="_honey" className="honey" tabIndex={-1} autoComplete="off"/>
  <div className="form-row"><label><span>YOUR NAME *</span><input required name="name" placeholder="How should we address you?"/></label><label><span>EMAIL *</span><input required type="email" name="email" placeholder="you@company.com"/></label></div>
  <div className="form-row"><label><span>COMPANY / ORGANISATION</span><input name="company" placeholder="Optional"/></label><label><span>WHAT ARE YOU INTERESTED IN?</span><select name="service" defaultValue=""><option value="" disabled>Select a capability</option><option>Web & E-commerce</option><option>Custom Software</option><option>AI & Automation</option><option>Data & Analytics</option><option>Digital Growth</option><option>Support & Improvement</option><option>Not sure yet</option></select></label></div>
